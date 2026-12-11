@@ -16,6 +16,12 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const modulos = join(raiz, 'node_modules');
 const destino = join(raiz, 'assets', 'vendor');
 
+// Algumas instalações deixam o bundle minificado fora do pacote, apesar do lockfile.
+const fullCalendarMinificado = join(modulos, 'fullcalendar', 'index.global.min.js');
+const fallbackFullCalendar = existsSync(fullCalendarMinificado)
+  ? null
+  : readFileSync(join(destino, 'fullcalendar', 'fullcalendar.global.min.js'));
+
 // Fontes do DESIGN.md (#2914): woff2 dos subconjuntos latin e latin-ext, só
 // nos pesos usados. O @font-face fica em assets/src/fonts.css.
 function arquivosDaFonte(familia, pesos) {
@@ -55,6 +61,7 @@ const bibliotecas = {
   fullcalendar: {
     pacote: 'fullcalendar',
     arquivos: { 'index.global.min.js': 'fullcalendar.global.min.js' },
+    fallback: fallbackFullCalendar,
     extras: [
       {
         pacote: '@fullcalendar/core',
@@ -74,10 +81,16 @@ function lerPacote(pacote) {
   return JSON.parse(readFileSync(join(modulos, pacote, 'package.json'), 'utf8'));
 }
 
-function copiar(pacote, arquivos, pasta) {
+function copiar(pacote, arquivos, pasta, fallback) {
   for (const [origem, nome] of Object.entries(arquivos)) {
     const de = join(modulos, pacote, origem);
     if (!existsSync(de)) {
+      if (fallback !== null && fallback !== undefined) {
+        const para = join(pasta, nome);
+        mkdirSync(dirname(para), { recursive: true });
+        writeFileSync(para, fallback);
+        continue;
+      }
       throw new Error(`${pacote}: ${origem} não existe. Rode "npm ci" ou ajuste scripts/build-vendor.mjs.`);
     }
     const para = join(pasta, nome);
@@ -116,7 +129,7 @@ for (const [nome, lib] of Object.entries(bibliotecas)) {
   const pasta = join(destino, nome);
 
   for (const fonte of [lib, ...(lib.extras ?? [])]) {
-    copiar(fonte.pacote, fonte.arquivos, pasta);
+    copiar(fonte.pacote, fonte.arquivos, pasta, fonte.fallback);
     copiarLicenca(fonte.pacote, pasta);
     versoes[fonte.pacote] = lerPacote(fonte.pacote).version;
   }
