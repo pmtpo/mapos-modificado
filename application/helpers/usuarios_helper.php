@@ -33,6 +33,7 @@ if (! defined('PERMISSOES_MODULOS')) {
         'Venda' => 'Vendas',
         'Garantia' => 'Termos de garantia',
         'Arquivo' => 'Arquivos',
+        'Checklist' => 'Checklists técnicos',
         'Lancamento' => 'Lançamentos financeiros',
         'Cobranca' => 'Cobranças',
     ]);
@@ -62,6 +63,7 @@ if (! defined('PERMISSOES_SISTEMA')) {
         'cEmail' => ['Fila de e-mails', 'Ver e limpar a fila de envio.'],
         'cAuditoria' => ['Auditoria', 'Ver o registro das ações dos usuários.'],
         'cBackup' => ['Backup', 'Baixar a cópia do banco de dados.'],
+        'cChecklist' => ['Modelos de checklist', 'Criar e alterar modelos e categorias de checklist técnico.'],
     ]);
 }
 
