@@ -25,16 +25,16 @@
   <meta name="csp-nonce" content="<?= e(segurancaNonceAtual()) ?>">
   <?php } ?>
   <link rel="shortcut icon" type="image/png" href="<?= e(base_url('assets/img/favicon.png')) ?>">
-  <script src="<?= e(base_url('assets/js/tema.js')) ?>"></script>
+  <script src="<?= e(assetUrl('assets/js/tema.js')) ?>"></script>
   <?php foreach ($layout['assets']['css'] as $arquivo) { ?>
-  <link rel="stylesheet" href="<?= e(layoutUrlAsset($arquivo, base_url())) ?>">
+  <link rel="stylesheet" href="<?= e(layoutUrlAsset($arquivo, base_url(), (string) config_item('app_version'))) ?>">
   <?php } ?>
   <?php foreach ($layout['assets']['modulos'] as $arquivo) { ?>
-  <script type="module" src="<?= e(layoutUrlAsset($arquivo, base_url())) ?>"></script>
+  <script type="module" src="<?= e(layoutUrlAsset($arquivo, base_url(), (string) config_item('app_version'))) ?>"></script>
   <?php } ?>
 </head>
 
-<body class="v5-layout" <?= js_module('layout/shell') ?> data-tema-url="<?= e(site_url('mapos/salvarTemaModo')) ?>">
+<body class="v5-layout" <?= js_module('layout/shell') ?> data-tema-url="<?= e(site_url('mapos/salvarTemaModo')) ?>" data-tema-cor-url="<?= e(site_url('mapos/salvarTemaCor')) ?>">
   <div class="v5-shell">
     <a href="#conteudo-principal" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-text focus:shadow-overlay">Pular para o conteúdo</a>
   </div>

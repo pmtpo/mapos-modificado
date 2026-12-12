@@ -16,6 +16,7 @@
  * @var array<string, mixed>  $valores
  * @var array<string, string> $erros
  * @var bool                  $pode_backup
+ * @var string                $tema_pessoal  modo · cor que a pessoa logada usa (só informativo)
  */
 $erroGeral = $erros['_geral'] ?? null;
 $errosDeCampo = array_diff_key($erros, ['_geral' => true]);
@@ -29,10 +30,15 @@ foreach (CONFIG_ABAS as $chave => $rotulo) {
 }
 
 /** Um campo de configuracaoCampos() como componente. */
-$campo = static function (string $nome, array $def) use ($valores, $errosDeCampo) {
+$campo = static function (string $nome, array $def) use ($valores, $errosDeCampo, $tema_pessoal) {
     $id = 'config-' . strtolower($nome);
     $erro = $errosDeCampo[$nome] ?? null;
     $valor = $valores[$nome] ?? null;
+
+    // A aba mostra o padrão do sistema; o que a pessoa usa é só uma dica.
+    if ($nome === 'app_tema_modo') {
+        $def['ajuda'] = ($def['ajuda'] ?? '') . ' Você está usando: ' . $tema_pessoal . '.';
+    }
 
     return match ($def['tipo']) {
         'sim_nao', 'bool_env' => component('switch', ['name' => $nome, 'id' => $id, 'value' => $def['tipo'] === 'bool_env' ? 'true' : '1', 'label' => $def['rotulo'], 'checked' => (bool) $valor, 'help' => $def['ajuda'] ?? null]),
@@ -94,6 +100,19 @@ foreach ($campos as $nome => $def) {
     <?php } else { ?>
         <form method="post" action="<?= e(site_url('mapos/configurar') . listagemQuery(['aba' => $aba])) ?>" novalidate class="flex flex-col gap-4" <?= js_module('formulario/padrao') ?>>
             <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
+
+            <?php if ($aba === 'api') { ?>
+                <section class="<?= e($caixa) ?>" aria-labelledby="secao-api-url">
+                    <h2 id="secao-api-url" class="text-heading-sm text-text">Endereço da API</h2>
+                    <p class="mt-1 mb-4 text-caption text-muted">Informe no aplicativo do Map-OS. Só responde com a API ligada.</p>
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                        <div class="min-w-0 flex-1">
+                            <?= component('input', ['name' => 'api_url_base', 'id' => 'config-api-url', 'label' => 'URL base', 'value' => site_url('api/v1'), 'readonly' => true, 'class' => 'font-mono text-caption']) ?>
+                        </div>
+                        <?= component('button', ['label' => 'Copiar URL', 'icon' => 'copy', 'variant' => 'outline', 'attrs' => ['data-copiar' => 'config-api-url']]) ?>
+                    </div>
+                </section>
+            <?php } ?>
 
             <?php foreach ($grupos as $titulo => $lista) { ?>
                 <section class="<?= e($caixa) ?>" aria-label="<?= e($titulo !== '' ? $titulo : CONFIG_ABAS[$aba]) ?>">

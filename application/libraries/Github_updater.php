@@ -58,6 +58,9 @@ class Github_updater
         'ci_sessions/',
     ];
 
+    /** Bloco que o MultiPHP Manager do cPanel grava no .htaccess da raiz para fixar a versão do PHP do domínio (#3046). */
+    private const BLOCO_PHP_CPANEL = '/^# php -- BEGIN cPanel-generated handler.*?^# php -- END cPanel-generated handler[^\n]*(?:\n|\z)/ms';
+
     /** @var object Instância do CodeIgniter, injetada por get_instance() no construtor */
     public $ci;
 
@@ -166,6 +169,31 @@ class Github_updater
         return $release !== null && version_compare($release['versao'], $this->versaoAtual, '>');
     }
 
+    /** Número da versão principal: "6.0.0-beta.1" vira 6. */
+    public static function versaoPrincipal(string $versao): int
+    {
+        return (int) explode('.', self::versaoDaTag($versao))[0];
+    }
+
+    /**
+     * A release é de uma versão principal maior que a instalada (5.x → 6.x)?
+     * Versão principal nova quebra compatibilidade (a 6.0 remove a API v1):
+     * a atualização só segue com a confirmação explícita de quem leu o guia.
+     */
+    public function mudaVersaoPrincipal(?array $release): bool
+    {
+        return $release !== null && self::versaoPrincipal($release['versao']) > self::versaoPrincipal($this->versaoAtual);
+    }
+
+    /** Guia de migração entre as versões principais, na tag da release (docs/migracao-5x-para-6.md). */
+    public function guiaDaVersaoPrincipal(array $release): string
+    {
+        $de = self::versaoPrincipal($this->versaoAtual);
+        $para = self::versaoPrincipal($release['versao']);
+
+        return self::GITHUB_URL . $this->usuario . '/' . $this->repositorio . '/blob/' . rawurlencode($release['tag']) . '/docs/migracao-' . $de . 'x-para-' . $para . '.md';
+    }
+
     /**
      * Verificações que impedem a atualização, em português para a tela: vazio
      * quando está tudo certo.
@@ -198,7 +226,7 @@ class Github_updater
      *
      * @throws RuntimeException com a mensagem para mostrar ao admin
      */
-    public function atualizar(string $tag): array
+    public function atualizar(string $tag, bool $confirmouVersaoPrincipal = false): array
     {
         if ($this->problemasDoAmbiente() !== []) {
             throw new RuntimeException(implode(' ', $this->problemasDoAmbiente()));
@@ -210,6 +238,9 @@ class Github_updater
         }
         if (! $this->temAtualizacao($release)) {
             throw new RuntimeException('O Map-OS já está na versão ' . $this->versaoAtual . '.');
+        }
+        if ($this->mudaVersaoPrincipal($release) && ! $confirmouVersaoPrincipal) {
+            throw new RuntimeException('A ' . $release['versao'] . ' é uma nova versão principal e muda o sistema de forma incompatível com a ' . $this->versaoAtual . '. Leia o guia de migração e confirme na tela de atualização.');
         }
 
         $trabalho = $this->raiz . '/application/cache/atualizacao';
@@ -405,6 +436,7 @@ class Github_updater
                 }
 
                 $modo = is_file($alvo) ? (fileperms($alvo) & 0777) : null;
+                $blocoPhp = $relativo === '.htaccess' && is_file($alvo) ? $this->blocoPhpDoCpanel((string) file_get_contents($alvo)) : '';
 
                 if (is_file($alvo)) {
                     $copia = $backup . '/' . $relativo;
@@ -425,7 +457,7 @@ class Github_updater
 
                 // Copia para um nome temporário e renomeia: um arquivo nunca fica pela metade.
                 $temporario = $alvo . '.atualizando';
-                if (! @copy($extraido . '/' . $relativo, $temporario) || ! @rename($temporario, $alvo)) {
+                if (! @copy($extraido . '/' . $relativo, $temporario) || ! $this->manterPhpDoCpanel($temporario, $blocoPhp) || ! @rename($temporario, $alvo)) {
                     @unlink($temporario);
 
                     throw new RuntimeException('Não foi possível gravar ' . $relativo . '.');
@@ -446,6 +478,26 @@ class Github_updater
 
             throw new RuntimeException('A atualização falhou e os arquivos foram restaurados. ' . $erro->getMessage(), 0, $erro);
         }
+    }
+
+    private function blocoPhpDoCpanel(string $htaccess): string
+    {
+        return preg_match_all(self::BLOCO_PHP_CPANEL, $htaccess, $blocos) ? implode('', $blocos[0]) : '';
+    }
+
+    /** Recoloca no .htaccess novo o bloco de versão do PHP do cPanel, que o do zip não traz. */
+    private function manterPhpDoCpanel(string $arquivo, string $bloco): bool
+    {
+        if ($bloco === '') {
+            return true;
+        }
+
+        $novo = (string) file_get_contents($arquivo);
+        if ($this->blocoPhpDoCpanel($novo) !== '') {
+            return true;
+        }
+
+        return file_put_contents($arquivo, rtrim($bloco, "\n") . "\n\n" . $novo) !== false;
     }
 
     private function gravarVersao(string $versao): void

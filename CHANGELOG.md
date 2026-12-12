@@ -6,6 +6,117 @@ e [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.3.3] - 2026-12-01
+
+Prepara a 5.x para a chegada da v6. Sem migration e sem variável nova no `.env`.
+
+### Fixed
+- Atualização pelo painel: uma versão principal nova (5.x → 6.x) não é mais aplicada como uma atualização comum. A v6 remove a API v1, então a tela avisa, mostra o guia de migração e só atualiza com a confirmação de quem leu. Atualizações dentro da 5.x seguem como antes.
+
+## [5.3.2] - 2026-11-16
+
+URL base da API nas configurações e links sem sublinhado. Sem migration e sem variável nova no `.env`. Na primeira vez depois de atualizar, recarregue o painel com Ctrl+F5.
+
+### Added
+- Configurações › API: o endereço da API (URL base) aparece num campo com o botão "Copiar URL", para informar no aplicativo do Map-OS. #3063
+
+### Fixed
+- Links do painel sem o sublinhado do navegador. #3062 [@MilsonElias](https://github.com/MilsonElias)
+
+## [5.3.1] - 2026-11-10
+
+Correções nos instaladores e nas tabelas, e dependências atualizadas. Sem migration e sem variável nova no `.env`. Na primeira vez depois de atualizar, recarregue o painel com Ctrl+F5.
+
+### Fixed
+- Instalador do Linux (`install.sh`): como não existe XAMPP com PHP 8.5 para Linux, passou a instalar a stack nativa (Apache, PHP 8.5 e MariaDB) em Debian e Ubuntu, com banco e usuário próprios e senha aleatória. #3055 [@cabralwms](https://github.com/cabralwms)
+- Instalador do Windows (`install.bat`): instala o XAMPP 8.5.12 (PHP 8.5) e baixa com o `curl.exe` do próprio Windows, sem depender do wget de terceiros. #3055 [@cabralwms](https://github.com/cabralwms)
+- Tabelas: as colunas ficam alinhadas à esquerda e a última, à direita. #3058 [@MilsonElias](https://github.com/MilsonElias)
+
+### Security
+- `symfony/filesystem` atualizado para 8.1.11 (GHSA-6prc-h956-hxjq). #3056 [@cabralwms](https://github.com/cabralwms)
+
+### Changed
+- Dependências atualizadas (Mercado Pago SDK 3.16, Efí 1.19, mPDF 8.3, PHPWord 1.4, entre outras); a mensagem de erro da API do Mercado Pago acompanha o novo SDK. #3055
+
+## [5.3.0] - 2026-11-03
+
+Painel com abas de status e gráfico de OS por mês. Sem migration e sem variável nova no `.env`. Na primeira vez depois de atualizar, recarregue o painel com Ctrl+F5.
+
+### Added
+- Painel: as seções de Ordens de serviço e Vendas têm abas por status (com a contagem na cor do status), carregadas sem recarregar a página, e botões de ver, editar e imprimir em cada linha, conforme a permissão. #3045 [@cabralwms](https://github.com/cabralwms)
+- Painel: o gráfico de OS por status alterna entre quantidade e valor (R$), mostra o total no centro e tem filtro de mês (atual ou passado, pela data de abertura). As abas e a lista de OS acompanham o mês escolhido. O botão "Ocultar valores" desabilita o modo R$. #3037 #3045 [@cabralwms](https://github.com/cabralwms)
+
+### Changed
+- "Lançamentos a vencer" no painel lista do vencimento mais distante para o mais próximo. #3045
+
+## [5.2.4] - 2026-11-03
+
+Cores próprias para os status das OS. Sem migration e sem variável nova no `.env`. Na primeira vez depois de atualizar, recarregue o painel com Ctrl+F5.
+
+### Changed
+- Cada status de OS e venda tem cor própria para leitura rápida: Aberto em verde, Finalizado em azul-escuro e Faturado em roxo. As cores de todas as pills de status foram recalibradas (fundo mais marcado, contraste conferido em `DESIGN.md`) e o histórico de status da OS usa as mesmas cores na linha do tempo. #3044 #3052 [@cabralwms](https://github.com/cabralwms)
+
+## [5.2.3] - 2026-11-03
+
+Correções no painel e na atualização. Sem migration e sem variável nova no `.env`. Na primeira vez depois de atualizar, recarregue o painel com Ctrl+F5.
+
+### Fixed
+- A atualização pela tela mantém o bloco do `.htaccess` em que o cPanel (MultiPHP Manager) guarda a versão do PHP do domínio. Antes ele sumia e o sistema parava com "Your Composer dependencies require a PHP version >= 8.5.0" até a versão ser escolhida de novo na hospedagem. #3046 #3047
+- Os cards "OS em andamento", "Orçamentos" e "Vendas em aberto" do painel abrem a listagem já filtrada, com os mesmos status que o card soma. #3037 #3048
+- CSS e JS locais saem com a versão do sistema na URL (`?v=`), então depois de atualizar o navegador não reusa o `painel.js` antigo. Era o que fazia o botão "Ocultar valores" aparecer e não funcionar. #3028 #3049
+
+## [5.2.2] - 2026-10-29
+
+Correção de segurança na API de usuários. Sem migration nem variável nova no `.env`. **Atualize se usa a API (`API_ENABLED=true`).**
+
+### Security
+- A API de usuários (`POST`, `PUT` e `DELETE` de `/api/v1/usuarios`) passa a aplicar a regra de delegação do painel (#2879). Antes, quem tinha a permissão `cUsuario` sem ser administrador podia criar ou promover contas ao grupo Administrador, trocar a senha do usuário principal e excluir usuários de grupos maiores. Agora só se concede, edita ou exclui o que o próprio grupo do operador tem, e só o usuário principal altera o usuário principal. Afeta a 5.2.0 e a 5.2.1; quem não usa a API (`API_ENABLED=false`, o padrão) não era afetado. Agradecimento a [@HieuPenguinnn](https://github.com/HieuPenguinnn) pelo relato responsável.
+
+## [5.2.1] - 2026-10-29
+
+Correção nas configurações. Sem migration e sem variável nova no `.env`.
+
+### Fixed
+- Configurações que ainda não tinham linha no banco (ex.: modo e tema de cor padrão em instalações pelo `banco.sql`) agora são gravadas, em vez de a tela confirmar sem salvar. #3040 [@cabralwms](https://github.com/cabralwms)
+
+## [5.2.0] - 2026-10-27
+
+Temas de cor, cards de resumo com tendência e novos filtros nos relatórios. Tem uma migration (`20261027000000_add_tema_cor`): depois de atualizar, use "Atualizar banco de dados" na aba Sistema. Sem variável nova no `.env`.
+
+### Added
+- Temas de cor (Azul, Verde, Violeta e Grafite, além do laranja padrão), independentes do modo Claro, Escuro ou Sistema. Cada pessoa escolhe no menu do usuário e o padrão do sistema fica em Configurações, Geral. A área do cliente e as telas de login mantêm a paleta da marca. Contraste conferido por script (`scripts/contraste-temas.mjs`). #3032 #3034 [@RamonSilva20](https://github.com/RamonSilva20), a partir da sugestão de [@cabralwms](https://github.com/cabralwms) (#3029)
+- Cards de resumo do Financeiro e do Painel com tendência em relação ao período anterior, mini-gráfico, ícone por status e clique no card. #3033 [@RamonSilva20](https://github.com/RamonSilva20), a partir da sugestão de [@cabralwms](https://github.com/cabralwms) (#3029)
+- Histórico da OS: a bolinha de cada mudança tem a cor do status, e a mais recente mostra "Status atual". #3031 [@RamonSilva20](https://github.com/RamonSilva20), a partir da sugestão de [@cabralwms](https://github.com/cabralwms) (#3029)
+- Relatórios: busca de cliente (nome, telefone, celular, CPF ou CNPJ), de produto (nome ou código de barras) e de serviço por nome ou por cliente, que lista a OS, o cliente e o valor cobrado; e filtro de forma de pagamento no financeiro. #3027 [@cabralwms](https://github.com/cabralwms)
+
+### Changed
+- `DESIGN.md`: nova seção "Color Themes" e nova especificação do `kpi-card`. #3032 #3033 [@RamonSilva20](https://github.com/RamonSilva20)
+
+### Fixed
+- Sidebar recolhida: abrir o menu do usuário deixava de expandir a sidebar sozinha. #3025 #3026 [@RamonSilva20](https://github.com/RamonSilva20)
+- O build do CSS dos PDFs também funciona no Windows. #3030 [@RamonSilva20](https://github.com/RamonSilva20), a partir da sugestão de [@cabralwms](https://github.com/cabralwms) (#3029)
+
+## [5.1.0] - 2026-10-23
+
+Melhorias na ficha do cliente, no painel e no preenchimento de CEP e CNPJ. Sem migration nem variável nova no `.env`.
+
+### Added
+- Ficha do cliente: as abas Ordens de serviço e Vendas são paginadas (no tamanho de página das Configurações), e as OS e vendas mais antigas deixam de ficar inacessíveis. #3021 [@RamonSilva20](https://github.com/RamonSilva20)
+- Painel: o botão "Ocultar valores" / "Mostrar valores" esconde o saldo do mês, o "A receber", o balanço do ano e os valores dos lançamentos a vencer. A escolha fica no navegador. #3022 [@RamonSilva20](https://github.com/RamonSilva20)
+
+### Fixed
+- Cadastro de cliente (e cadastro rápido): trocar o CEP atualiza rua, bairro, cidade e estado (número e complemento digitados são mantidos), e a busca de CNPJ atualiza os campos com os dados da Receita. Antes, só preenchiam campos vazios. #3023 [@cabralwms](https://github.com/cabralwms)
+
+## [5.0.1] - 2026-10-23
+
+Correção do instalador. Sem migration nem variável nova no `.env`.
+
+### Fixed
+- Instalador: se a instalação falhasse no meio (erro de SQL, tempo esgotado), o arquivo `install/instalacao.lock` ficava para trás e toda nova tentativa mostrava "Já existe uma instalação em andamento". A trava agora é liberada mesmo se o PHP morrer, e o erro do banco aparece na tela. [@RamonSilva20](https://github.com/RamonSilva20)
+
+### Changed
+- Tabela de suporte das versões (4.x, 5.x e a futura versão em Laravel) no README e no `SECURITY.md`. [@RamonSilva20](https://github.com/RamonSilva20)
+
 ## [5.0.0] - 2026-10-22
 
 Primeira versão estável da v5. Exige PHP 8.5; leia o [guia de migração](docs/migracao-4x-para-5.md) e teste numa cópia antes de usar em produção. Quem está na 4.x deve atualizar para a 4.55.5 e migrar pelo guia: o botão "Atualizar Mapos" da 4.x não instala a v5. Sem migration nem variável nova no `.env` em relação à beta.3.

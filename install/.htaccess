@@ -1,5 +1,5 @@
-# O instalador só precisa de index.php, do_install.php e assets/. O resto não é público.
-<FilesMatch "^(settings\.json|instalador\.php|.*\.lock)$">
+# Gerado ao concluir a instalação (#2874). Apague a pasta install do servidor.
+<FilesMatch "^(?!index\.php$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

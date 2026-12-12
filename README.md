@@ -1,7 +1,7 @@
 
 ![MapOS](https://raw.githubusercontent.com/RamonSilva20/mapos/master/assets/img/logo.png)
 
-![version](https://img.shields.io/badge/version-5.0.0-blue.svg?longCache=true&style=flat-square)
+![version](https://img.shields.io/badge/version-5.3.3-blue.svg?longCache=true&style=flat-square)
 ![license](https://img.shields.io/badge/license-Apache-green.svg?longCache=true&style=flat-square)
 ![issues](https://img.shields.io/github/issues/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
 ![contributors](https://img.shields.io/github/contributors/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
@@ -138,6 +138,15 @@ A v5 troca a interface, o armazenamento de arquivos e a autenticação, e exige 
 Configurações > Atualizar > **Verificar atualização** baixa a última release com tag do repositório, confere o SHA256 do zip e guarda um backup dos arquivos trocados. Depois clique em `Atualizar banco de dados`. Por padrão só entram releases estáveis (`UPDATER_PRERELEASES=true` inclui pré-releases). O `application/.env`, os uploads, o `application/storage` e a pasta `install/` nunca são alterados. Detalhes em [docs/atualizacao.md](docs/atualizacao.md).
 
 Esse recurso vale a partir da v5. Quem está na 4.x deve usar o guia de migração acima.
+
+### Suporte das versões
+| Versão | Branch | Situação | Suporte |
+| --- | --- | --- | --- |
+| Map-OS em Laravel | — | Em desenvolvimento | Sem data de lançamento |
+| 5.x (atual) | `master` | Ativa: novidades e correções | Suporte ativo até a versão em Laravel sair; segurança por mais 12 meses depois |
+| 4.x | `4.x` | Só segurança | Até 30/04/2027 |
+
+Quem está na 4.x deve migrar pelo [guia de migração](docs/migracao-4x-para-5.md). O botão "Atualizar Mapos" da 4.55.5 segue o branch `4.x` e não instala a v5.
 
 ### Comandos de terminal
 

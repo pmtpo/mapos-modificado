@@ -24,6 +24,14 @@ services:
       context: ./etc/php
       dockerfile: Dockerfile
     restart: always
+    environment:
+      DB_HOSTNAME: ${MYSQL_MAPOS_HOST}
+      DB_USERNAME: ${MYSQL_MAPOS_USER}
+      DB_PASSWORD: ${MYSQL_MAPOS_PASSWORD}
+      DB_DATABASE: ${MYSQL_MAPOS_DATABASE}
+      DB_DRIVER: mysqli
+      DB_CHARSET: utf8
+      DB_COLLATION: utf8_general_ci
     volumes:
       - "./etc/php/php.ini:/usr/local/etc/php/conf.d/php.ini"
       - "./etc/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini"

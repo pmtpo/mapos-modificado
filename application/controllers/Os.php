@@ -9,7 +9,7 @@ class Os extends MY_Controller
     /** Filtros da listagem, na query string (listagemFiltros()). */
     public const FILTROS = [
         'pesquisa' => 'texto',
-        'status' => ['Orçamento', 'Negociação', 'Aberto', 'Aprovado', 'Em Andamento', 'Aguardando Peças', 'Finalizado', 'Faturado', 'Cancelado'],
+        'status' => ['andamento', 'orcamento', 'Orçamento', 'Negociação', 'Aberto', 'Aprovado', 'Em Andamento', 'Aguardando Peças', 'Finalizado', 'Faturado', 'Cancelado'],
         'de' => 'texto',
         'ate' => 'texto',
     ];
@@ -17,7 +17,7 @@ class Os extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->helper(['form', 'os']);
+        $this->load->helper(['form', 'os', 'painel']);
         $this->load->model('os_model');
         $this->data['menuOs'] = 'OS';
     }
@@ -272,7 +272,7 @@ class Os extends MY_Controller
 
         $os = $this->os_model->getById($idOs);
         $emitente = $this->mapos_model->getEmitente();
-        $tecnico = $this->usuarios_model->getAtivoById((int) $os->usuarios_id);
+        $tecnico = $this->usuarios_model->getById($os->usuarios_id);
 
         $remetentes = match ($configuracao['os_notification']) {
             'todos' => [$os->email, $tecnico->email ?? null, $emitente->email ?? null],
@@ -281,7 +281,7 @@ class Os extends MY_Controller
             default => [$os->email],
         };
 
-        $this->enviarOsPorEmail($idOs, $remetentes, $assunto);
+        $this->enviarOsPorEmail($idOs, array_values(array_filter($remetentes)), $assunto);
     }
 
     /**
@@ -619,7 +619,7 @@ class Os extends MY_Controller
         $idOs = $this->uri->segment(3);
 
         $emitente = $this->data['emitente'];
-        $tecnico = $this->usuarios_model->getAtivoById((int) $this->data['result']->usuarios_id);
+        $tecnico = $this->usuarios_model->getById($this->data['result']->usuarios_id);
 
         // Verificar configuração de notificação
         $ValidarEmail = false;
@@ -628,7 +628,7 @@ class Os extends MY_Controller
             switch ($this->data['configuration']['os_notification']) {
                 case 'todos':
                     array_push($remetentes, $this->data['result']->email);
-                    array_push($remetentes, $tecnico->email ?? null);
+                    array_push($remetentes, $tecnico->email);
                     array_push($remetentes, $emitente->email);
                     $ValidarEmail = true;
                     break;
@@ -637,7 +637,7 @@ class Os extends MY_Controller
                     $ValidarEmail = true;
                     break;
                 case 'tecnico':
-                    array_push($remetentes, $tecnico->email ?? null);
+                    array_push($remetentes, $tecnico->email);
                     break;
                 case 'emitente':
                     array_push($remetentes, $emitente->email);
@@ -1388,7 +1388,7 @@ class Os extends MY_Controller
 
         $this->load->model('mapos_model');
         $dados['result'] = $this->os_model->getById($idOs);
-        if (! isset($dados['result']->email) || ! filter_var(trim((string) $dados['result']->email), FILTER_VALIDATE_EMAIL)) {
+        if (! isset($dados['result']->email)) {
             return false;
         }
 
@@ -1396,7 +1396,7 @@ class Os extends MY_Controller
         $dados['servicos'] = $this->os_model->getServicos($idOs);
         $dados['emitente'] = $this->mapos_model->getEmitente();
         $emitente = $dados['emitente'];
-        if (! isset($emitente->email) || ! filter_var(trim((string) $emitente->email), FILTER_VALIDATE_EMAIL)) {
+        if (! isset($emitente->email)) {
             return false;
         }
 
@@ -1404,17 +1404,21 @@ class Os extends MY_Controller
 
         $this->load->model('email_model');
 
-        $remetentes = emailsDestinatarios($remetentes);
+        $remetentes = array_unique($remetentes);
         foreach ($remetentes as $remetente) {
-            $headers = ['From' => trim((string) $emitente->email), 'Subject' => $assunto, 'Return-Path' => ''];
-            $email = [
-                'to' => $remetente,
-                'message' => $html,
-                'status' => 'pending',
-                'date' => date('Y-m-d H:i:s'),
-                'headers' => json_encode($headers),
-            ];
-            $this->email_model->add('email_queue', $email);
+            if ($remetente) {
+                $headers = ['From' => $emitente->email, 'Subject' => $assunto, 'Return-Path' => ''];
+                $email = [
+                    'to' => $remetente,
+                    'message' => $html,
+                    'status' => 'pending',
+                    'date' => date('Y-m-d H:i:s'),
+                    'headers' => json_encode($headers),
+                ];
+                $this->email_model->add('email_queue', $email);
+            } else {
+                log_info('Email não adicionado a Lista de envio de e-mails. Verifique se o remetente esta cadastrado. OS ID: ' . $idOs);
+            }
         }
 
         return true;
